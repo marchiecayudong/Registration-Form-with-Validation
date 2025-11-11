@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Manage Students</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#1e8f4a;
+  --bg:#f6fff6;
+  --text:#314b3c;
+  --card-bg:#fff;
+  --shadow:rgba(0,80,30,0.12);
+}
+[data-theme="dark"]{
+  --bg:#1f1f1f;
+  --text:#d0f0d0;
+  --card-bg:#2a2a2a;
+  --shadow:rgba(0,255,0,0.15);
+}
+*{box-sizing:border-box;font-family:'Poppins',Arial,sans-serif;}
+body{margin:0;background:var(--bg);color:var(--text);padding:20px;transition:0.3s;}
+.container{background:var(--card-bg);max-width:900px;margin:0 auto;border-radius:14px;padding:22px;box-shadow:0 10px 25px var(--shadow);transition:0.3s;position:relative;}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;}
+h1{margin:0;color:var(--green);}
+.searchBar{margin-top:10px;display:flex;gap:8px;}
+.searchBar input{flex:1;padding:10px;border-radius:8px;border:1px solid #cde8d4;background:#f8fff8;transition:0.3s;}
+.searchBar input:focus{outline:none;border-color:var(--green);}
+.btn{background:var(--green);color:white;border:none;padding:8px 12px;border-radius:10px;font-weight:600;cursor:pointer;transition:0.3s;}
+.btn:hover{background:#146c36;}
+.btn.ghost{background:transparent;color:var(--green);border:1px solid rgba(30,143,74,0.3);}
+.list{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;}
+.card{padding:12px;border:1px solid #d4e9d8;border-radius:10px;background:linear-gradient(180deg,#fff,#f9fff9);cursor:pointer;transition:0.3s;}
+.card:hover{transform:translateY(-3px);box-shadow:0 5px 15px rgba(0,0,0,0.08);}
+.meta{font-size:0.9rem;color:#6d8f7b;}
+.empty{text-align:center;color:#7f9c86;padding:20px;border:1px dashed #cfe3d3;border-radius:10px;margin-top:20px;}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:50;animation:fadeIn 0.25s;}
+.modal{background:var(--card-bg);padding:20px;border-radius:12px;max-width:650px;width:100%;box-shadow:0 20px 50px var(--shadow);}
+.modal header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.modal dl{display:grid;grid-template-columns:130px 1fr;gap:8px 12px;}
+.modal .actions{display:flex;justify-content:space-between;gap:10px;margin-top:12px;flex-wrap:wrap;}
+.danger{background:#d9534f;color:white;}
+.theme-toggle{position:absolute;top:12px;right:12px;padding:6px 12px;border:1px solid var(--green);border-radius:8px;background:transparent;cursor:pointer;font-weight:600;}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+</style>
+</head>
+<body>
+<div class="container">
+  <button class="theme-toggle" id="themeToggle">🌙 Dark Mode</button>
+  <header>
+    <h1>Registered Students</h1>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a href="index.html" class="btn">➕ Add New</a>
+      <button id="clearAll" class="btn ghost">Clear All</button>
+    </div>
+    <div class="searchBar">
+      <input id="searchBox" type="text" placeholder="Search by name, course, or year...">
+    </div>
+  </header>
+  <section id="list"></section>
+</div>
+
+<script>
+const themeToggle = document.getElementById('themeToggle');
+const currentTheme = localStorage.getItem('theme') || 'light';
+if(currentTheme==='dark') document.documentElement.setAttribute('data-theme','dark');
+themeToggle.textContent = currentTheme==='dark'?'☀️ Light Mode':'🌙 Dark Mode';
+themeToggle.onclick=()=>{
+  if(document.documentElement.getAttribute('data-theme')==='dark'){
+    document.documentElement.setAttribute('data-theme','light');
+    themeToggle.textContent='🌙 Dark Mode';
+    localStorage.setItem('theme','light');
+  }else{
+    document.documentElement.setAttribute('data-theme','dark');
+    themeToggle.textContent='☀️ Light Mode';
+    localStorage.setItem('theme','dark');
+  }
+}
+
+function load(){try{return JSON.parse(localStorage.getItem('students')||'[]');}catch{return[];}}
+function save(arr){localStorage.setItem('students',JSON.stringify(arr));}
+const list=document.getElementById('list');
+const search=document.getElementById('searchBox');
+
+function render(filter=''){
+  const arr=load();
+  const f=filter.toLowerCase();
+  const filtered=arr.filter(s=>(s.firstName+s.lastName+s.course+s.year).toLowerCase().includes(f));
+  if(filtered.length===0){list.innerHTML='<div class="empty">No matching students found.</div>';return;}
+  const grid=document.createElement('div');grid.className='list';
+  filtered.forEach((s,i)=>{
+    const div=document.createElement('div');div.className='card';
+    div.innerHTML=`<h3>${s.firstName} ${s.lastName}</h3><div class="meta">${s.course||''} • ${s.year||''}</div>`;
+    div.onclick=()=>showModal(arr.indexOf(s));
+    grid.appendChild(div);
+  });
+  list.innerHTML='';list.appendChild(grid);
+}
+
+search.addEventListener('input',()=>render(search.value));
+
+function showModal(i){
+  const arr=load();if(!arr[i])return;
+  const s=arr[i];
+  const overlay=document.createElement('div');overlay.className='overlay';
+  overlay.innerHTML=`
+  <div class="modal">
+    <header>
+      <h2 style="color:var(--green);margin:0">${s.firstName} ${s.lastName}</h2>
+      <div>
+        <button id="prev" class="btn ghost">◀</button>
+        <button id="next" class="btn ghost">▶</button>
+        <button id="close" class="btn">Close</button>
+      </div>
+    </header>
+    <dl>
+      <dt>Email</dt><dd>${s.email}</dd>
+      <dt>Phone</dt><dd>${s.phone}</dd>
+      <dt>Course</dt><dd>${s.course}</dd>
+      <dt>Year Level</dt><dd>${s.year}</dd>
+      <dt>Address</dt><dd>${s.address||'-'}</dd>
+      <dt>Created</dt><dd>${new Date(s.createdAt).toLocaleString()}</dd>
+    </dl>
+    <div class="actions">
+      <button id="edit" class="btn">Edit</button>
+      <button id="delete" class="btn danger">Delete</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#close').onclick=()=>overlay.remove();
+  overlay.querySelector('#delete').onclick=()=>{
+    if(confirm('Delete this student?')){arr.splice(i,1);save(arr);overlay.remove();render(search.value);}
+  };
+  overlay.querySelector('#edit').onclick=()=>{
+    localStorage.setItem('editStudentId', s.id);
+    overlay.remove();
+    location.href='index.html';
+  };
+  overlay.querySelector('#prev').onclick=()=>{overlay.remove();showModal((i-1+arr.length)%arr.length);}
+  overlay.querySelector('#next').onclick=()=>{overlay.remove();showModal((i+1)%arr.length);}
+}
+
+document.getElementById('clearAll').onclick=()=>{
+  if(confirm('Clear all saved students?')){localStorage.removeItem('students');render();}
+};
+render();
+</script>
+</body>
+</html>

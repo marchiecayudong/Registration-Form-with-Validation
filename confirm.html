@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Confirm Registration</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --green:#1e8f4a;
+  --bg:#f6fff6;
+  --text:#314b3c;
+  --card-bg:#fff;
+  --shadow:rgba(0,80,30,0.12);
+}
+[data-theme="dark"]{
+  --bg:#1f1f1f;
+  --text:#d0f0d0;
+  --card-bg:#2a2a2a;
+  --shadow:rgba(0,255,0,0.15);
+}
+*{box-sizing:border-box;font-family:'Poppins',Arial,sans-serif;}
+body{
+  margin:0;
+  background: var(--bg);
+  color: var(--text);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  transition:0.3s;
+}
+.container{
+  background: var(--card-bg);
+  width:100%;
+  max-width:700px;
+  border-radius:14px;
+  box-shadow:0 10px 25px var(--shadow);
+  padding:28px;
+  transition:0.3s;
+  position:relative;
+}
+h1{text-align:center;color:var(--green);}
+dl{display:grid;grid-template-columns:160px 1fr;gap:8px 16px;margin-top:16px;}
+dt{font-weight:600;color:#4a6b55;}
+dd{margin:0;color:#253c2e;}
+.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px;flex-wrap:wrap;}
+.btn{background:var(--green);color:white;border:none;padding:10px 14px;border-radius:10px;cursor:pointer;font-weight:600;transition:0.3s;}
+.btn:hover{background:#146c36;}
+.btn.ghost{background:transparent;color:var(--green);border:1px solid rgba(30,143,74,0.3);}
+.note{text-align:center;margin-top:10px;color:#5f7b68;font-size:0.9rem;}
+.theme-toggle{position:absolute;top:12px;right:12px;padding:6px 12px;border:1px solid var(--green);border-radius:8px;background:transparent;cursor:pointer;font-weight:600;}
+</style>
+</head>
+<body>
+<div class="container">
+  <button class="theme-toggle" id="themeToggle">🌙 Dark Mode</button>
+  <h1>Confirm Your Information</h1>
+  <dl id="details"></dl>
+  <div class="actions">
+    <button class="btn ghost" id="editBtn">Edit</button>
+    <button class="btn" id="saveBtn">Confirm & Save</button>
+  </div>
+  <div class="note">Offline & secure — saved to your browser storage.</div>
+</div>
+
+<script>
+// Dark/Light Mode
+const themeToggle = document.getElementById('themeToggle');
+const currentTheme = localStorage.getItem('theme') || 'light';
+if(currentTheme==='dark') document.documentElement.setAttribute('data-theme','dark');
+themeToggle.textContent = currentTheme==='dark'?'☀️ Light Mode':'🌙 Dark Mode';
+themeToggle.onclick=()=>{
+  if(document.documentElement.getAttribute('data-theme')==='dark'){
+    document.documentElement.setAttribute('data-theme','light');
+    themeToggle.textContent='🌙 Dark Mode';
+    localStorage.setItem('theme','light');
+  }else{
+    document.documentElement.setAttribute('data-theme','dark');
+    themeToggle.textContent='☀️ Light Mode';
+    localStorage.setItem('theme','dark');
+  }
+}
+
+const details=document.getElementById('details');
+const data=JSON.parse(localStorage.getItem('pendingStudent')||'{}');
+if(!data.firstName){alert('No data found. Returning.');location.href='index.html';}
+
+function render(){
+  details.innerHTML='';
+  for(const [k,v] of Object.entries(data)){
+    if(['id','createdAt','editing'].includes(k)) continue;
+    const dt=document.createElement('dt'); dt.textContent=formatKey(k);
+    const dd=document.createElement('dd'); dd.textContent=v||'-';
+    details.appendChild(dt); details.appendChild(dd);
+  }
+}
+function formatKey(k){ return k.replace(/([A-Z])/g,' $1').replace(/^./,x=>x.toUpperCase()); }
+render();
+
+document.getElementById('editBtn').onclick=()=>location.href='index.html';
+document.getElementById('saveBtn').onclick=()=>{
+  let students=JSON.parse(localStorage.getItem('students')||'[]');
+  if(data.editing){
+    const index = students.findIndex(s=>s.id==data.id);
+    if(index>-1) students[index]=data;
+    localStorage.removeItem('editStudentId');
+  } else students.push(data);
+  localStorage.setItem('students',JSON.stringify(students));
+  localStorage.removeItem('pendingStudent');
+  location.href='next.html';
+};
+</script>
+</body>
+</html>

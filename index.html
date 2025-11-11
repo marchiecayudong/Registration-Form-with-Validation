@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Student Registration Form</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --green: #1e8f4a;
+  --light: #eaf8ed;
+  --danger: #d9534f;
+  --text: #314b3c;
+  --bg: #f6fff6;
+  --card-bg: #fff;
+  --shadow: rgba(0,80,30,0.12);
+}
+[data-theme="dark"] {
+  --bg: #1f1f1f;
+  --text: #d0f0d0;
+  --card-bg: #2a2a2a;
+  --shadow: rgba(0,255,0,0.15);
+}
+* { box-sizing:border-box; font-family:'Poppins',Arial,sans-serif; }
+body {
+  margin:0; background: var(--bg);
+  color: var(--text); display:flex; justify-content:center;
+  align-items:flex-start; min-height:100vh; padding:20px;
+  transition: background 0.3s, color 0.3s;
+}
+.container {
+  background: var(--card-bg); width:100%; max-width:700px;
+  border-radius:14px; box-shadow:0 10px 30px var(--shadow); padding:30px;
+  transition: background 0.3s, box-shadow 0.3s;
+}
+h1 { text-align:center; color:var(--green); margin-bottom:8px; }
+p { text-align:center; color:#6a8f75; margin-bottom:20px; }
+form { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+label { font-weight:600; margin-bottom:5px; display:block; }
+input, select, textarea {
+  width:100%; padding:10px; border-radius:8px; border:1px solid #cde8d4;
+  background: var(--light); font-size:1rem; outline:none; transition:0.3s;
+}
+input:focus, select:focus, textarea:focus {
+  border-color: var(--green); background: #fff;
+}
+.error { color: var(--danger); font-size:0.85rem; margin-top:2px; }
+.success { color: var(--green); font-size:0.85rem; margin-top:2px; }
+.full { grid-column:1 / -1; }
+.btn {
+  background: var(--green); color:white; padding:12px; border:none;
+  border-radius:10px; cursor:pointer; font-weight:600; transition:0.3s;
+}
+.btn:hover { background:#146c36; }
+.actions { grid-column:1/-1; display:flex; justify-content:space-between; align-items:center; margin-top:10px; flex-wrap:wrap; gap:10px; }
+.btn.ghost { background:transparent; color:var(--green); border:1px solid rgba(30,143,74,0.3); }
+.note { text-align:center; margin-top:10px; font-size:0.9rem; color:#5d7b68; }
+.theme-toggle { cursor:pointer; font-weight:600; background:transparent; border:1px solid var(--green); padding:6px 12px; border-radius:8px; }
+@media(max-width:600px){ form{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+  <div class="container">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <h1 id="formTitle">Student Registration</h1>
+      <button class="theme-toggle" id="themeToggle">🌙 Dark Mode</button>
+    </div>
+    <p>Fill out all required fields, review, and save.</p>
+    <form id="regForm" novalidate>
+      <div>
+        <label for="firstName">First Name *</label>
+        <input id="firstName" type="text">
+        <div id="firstNameError" class="error"></div>
+      </div>
+      <div>
+        <label for="lastName">Last Name *</label>
+        <input id="lastName" type="text">
+        <div id="lastNameError" class="error"></div>
+      </div>
+      <div>
+        <label for="email">Email *</label>
+        <input id="email" type="email">
+        <div id="emailError" class="error"></div>
+      </div>
+      <div>
+        <label for="phone">Phone *</label>
+        <input id="phone" type="tel" placeholder="09XXXXXXXXX">
+        <div id="phoneError" class="error"></div>
+      </div>
+      <div>
+        <label for="course">Course *</label>
+        <input id="course" type="text">
+        <div id="courseError" class="error"></div>
+      </div>
+      <div>
+        <label for="year">Year Level *</label>
+        <select id="year">
+          <option value="">--Select--</option>
+          <option>1st Year</option>
+          <option>2nd Year</option>
+          <option>3rd Year</option>
+          <option>4th Year</option>
+        </select>
+        <div id="yearError" class="error"></div>
+      </div>
+      <div class="full">
+        <label for="address">Address</label>
+        <textarea id="address" placeholder="Street, City, Province"></textarea>
+      </div>
+      <div class="actions">
+        <button type="button" id="reviewBtn" class="btn">Review & Confirm</button>
+        <a href="next.html" class="btn ghost">Manage Students</a>
+      </div>
+    </form>
+    <div class="note">🌿 Works offline — data saved locally</div>
+  </div>
+
+<script>
+const form = document.getElementById('regForm');
+let editingId = localStorage.getItem('editStudentId');
+
+// Dark/Light Mode
+const themeToggle = document.getElementById('themeToggle');
+const currentTheme = localStorage.getItem('theme') || 'light';
+if(currentTheme==='dark') document.documentElement.setAttribute('data-theme','dark');
+themeToggle.textContent = currentTheme==='dark'?'☀️ Light Mode':'🌙 Dark Mode';
+themeToggle.onclick=()=>{
+  if(document.documentElement.getAttribute('data-theme')==='dark'){
+    document.documentElement.setAttribute('data-theme','light');
+    themeToggle.textContent='🌙 Dark Mode';
+    localStorage.setItem('theme','light');
+  }else{
+    document.documentElement.setAttribute('data-theme','dark');
+    themeToggle.textContent='☀️ Light Mode';
+    localStorage.setItem('theme','dark');
+  }
+}
+
+// Prefill if editing
+window.addEventListener('DOMContentLoaded', () => {
+  if(editingId){
+    const students = JSON.parse(localStorage.getItem('students') || '[]');
+    const s = students.find(st => st.id == editingId);
+    if(s){
+      document.getElementById('formTitle').textContent = 'Edit Student Information';
+      form.firstName.value = s.firstName;
+      form.lastName.value = s.lastName;
+      form.email.value = s.email;
+      form.phone.value = s.phone;
+      form.course.value = s.course;
+      form.year.value = s.year;
+      form.address.value = s.address;
+    }
+  }
+});
+
+document.getElementById('reviewBtn').addEventListener('click', () => {
+  clearErrors();
+  const student = collect();
+  if (validate(student)) {
+    student.editing = editingId || null;
+    localStorage.setItem('pendingStudent', JSON.stringify(student));
+    location.href = 'confirm.html';
+  }
+});
+
+function collect(){
+  return {
+    id: editingId || Date.now(),
+    firstName: form.firstName.value.trim(),
+    lastName: form.lastName.value.trim(),
+    email: form.email.value.trim(),
+    phone: form.phone.value.trim(),
+    course: form.course.value.trim(),
+    year: form.year.value,
+    address: form.address.value.trim(),
+    createdAt: new Date().toISOString()
+  };
+}
+
+function validate(s){
+  let ok = true;
+  if(!s.firstName){show('firstNameError','Required');ok=false;}else show('firstNameError','');
+  if(!s.lastName){show('lastNameError','Required');ok=false;}else show('lastNameError','');
+  if(!s.email){show('emailError','Required');ok=false;}
+  else if(!/^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/.test(s.email)){show('emailError','Invalid Email');ok=false;}else show('emailError','');
+  if(!s.phone){show('phoneError','Required');ok=false;}
+  else if(!/^\d{10,11}$/.test(s.phone.replace(/\D/g,''))){show('phoneError','Invalid Phone');ok=false;}else show('phoneError','');
+  if(!s.course){show('courseError','Required');ok=false;}else show('courseError','');
+  if(!s.year){show('yearError','Required');ok=false;}else show('yearError','');
+  return ok;
+}
+
+function show(id,msg){document.getElementById(id).textContent=msg;}
+function clearErrors(){document.querySelectorAll('.error').forEach(e=>e.textContent='');}
+</script>
+</body>
+</html>
